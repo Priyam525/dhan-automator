@@ -2,10 +2,11 @@ import pandas as pd
 from dhanhq import dhanhq
 import datetime
 import time
+import stoplossplacer
 
 # Initialize Dhan API client
 dhan = dhanhq(
-    "11032031459","eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJkaGFuIiwicGFydG5lcklkIjoiIiwiZXhwIjoxNzU0MzA0ODUzLCJ0b2tlbkNvbnN1bWVyVHlwZSI6IlNFTEYiLCJ3ZWJob29rVXJsIjoiIiwiZGhhbkNsaWVudElkIjoiMTEwMzIwMzE0OSJ9.g93bYzEAhdsONnBylK6REIJOKSrIOp9gME_zyYIJo4XmikfAqbRR4NIr7y5nB5fsFF5r-aLPPEu3mDVSlkykeg"
+    "11032031459","eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJkaGFuIiwicGFydG5lcklkIjoiIiwiZXhwIjoxNzU2ODk5MjM5LCJ0b2tlbkNvbnN1bWVyVHlwZSI6IlNFTEYiLCJ3ZWJob29rVXJsIjoiIiwiZGhhbkNsaWVudElkIjoiMTEwMzIwMzE0OSJ9.E0QdNv24rKIG3fj5bv6oyik_1502agYJVrzsPxR6Qb1m8qAGHFzEHekoOut2Bk1Fh-lGdVEJATOdacQ17Jk07w"
 )
 
 def place_order(security_id, quantity, transaction_type, product_type, order_type, price):
@@ -45,6 +46,7 @@ def get_security_id(target_symbol, url="https://images.dhan.co/api-data/api-scri
 
 
 if __name__ == "__main__":
+    risk_amount = int(input("Enter risk amount per share: "))
     symbol = input("Enter the trading symbol: ").strip()
     security_id = get_security_id(symbol)
     if not security_id:
@@ -72,12 +74,14 @@ if __name__ == "__main__":
         price = float(input("Enter limit price: "))
 
     # Wait until 9:15 AM
-    target_time = datetime.time(9, 15)
-    print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
-    while True:
-        now = datetime.datetime.now()
-        if now.time() >= target_time:
-            break
-        time.sleep(1)
+    # target_time = datetime.time(9, 15)
+    # print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
+    # while True:
+    #     now = datetime.datetime.now()
+    #     if now.time() >= target_time:
+    #         break
+    #     time.sleep(1)
 
     place_order(security_id, quantity, transaction_type, product_type, order_type, price)
+    stoplossplacer.place_stop_loss_orders(risk_amount)  
+ 
