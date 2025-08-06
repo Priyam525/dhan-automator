@@ -1,8 +1,9 @@
 import pandas as pd
 from dhanhq import dhanhq
+import stoplossplacer
+import position_monitor
 import datetime
 import time
-import stoplossplacer
 
 # Initialize Dhan API client
 dhan = dhanhq(
@@ -46,6 +47,12 @@ def get_security_id(target_symbol, url="https://images.dhan.co/api-data/api-scri
 
 
 if __name__ == "__main__":
+    print("Welcome to Dhan Trading Bot!")
+    print("This bot will help you place orders and manage stop loss automatically.")    
+    User_commands = input("Do you want to place an order? (yes/no): ").strip().lower()
+    if User_commands != "yes":
+        print("Okay,then I will monitor for new positions.")
+        position_monitor.monitor_new_positions()
     risk_amount = int(input("Enter risk amount per share: "))
     symbol = input("Enter the trading symbol: ").strip()
     security_id = get_security_id(symbol)
@@ -73,15 +80,18 @@ if __name__ == "__main__":
     if order_type == "LIMIT":
         price = float(input("Enter limit price: "))
 
-    # Wait until 9:15 AM
-    # target_time = datetime.time(9, 15)
-    # print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
-    # while True:
-    #     now = datetime.datetime.now()
-    #     if now.time() >= target_time:
-    #         break
-    #     time.sleep(1)
-
-    place_order(security_id, quantity, transaction_type, product_type, order_type, price)
-    stoplossplacer.place_stop_loss_orders(risk_amount)  
- 
+   #Wait until 9:15 AM
+    target_time = datetime.time(9, 15)
+    print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
+    while True:
+        now = datetime.datetime.now()
+        if now.time() >= target_time:
+            break
+        time.sleep(1)
+if(User_commands == "yes"): # type: ignore
+    place_order(security_id, quantity, transaction_type, product_type, order_type, price) # type: ignore
+    stoplossplacer.place_stop_loss_orders(risk_amount)   # type: ignore
+else:
+    print("No new position added. Monitoring will continue.")
+    
+position_monitor.monitor_new_positions(risk_in_rupees=risk_amount) # type: ignore
