@@ -1,5 +1,6 @@
 from dhanhq import dhanhq
 import time
+import dhan_client
 
 # Initialize Dhan API client
 dhan = dhanhq(
@@ -7,7 +8,7 @@ dhan = dhanhq(
 )
 
 
-def place_stop_loss_orders(risk_amount):
+def place_stop_loss_orders(Risk_Amount):
     # Fetch positions and holdings
     positions = dhan.get_positions()
     holdings = dhan.get_holdings()
@@ -27,9 +28,20 @@ def place_stop_loss_orders(risk_amount):
             if position.get('netQty', 0) > 0: # type: ignore
                 all_positions.append(position)
 
-    # Add holdings
+    # Add holdings with totalQty > 0 (open holdings)
     if 'data' in holdings and holdings['data']:
-        all_positions.extend(holdings['data'])
+        for holding in holdings['data']:
+            if holding.get('totalQty', 0) > 0:
+                # Convert holding to position-like dict for uniform processing
+                holding_position = {
+                    'tradingSymbol': holding.get('tradingSymbol'),
+                    'securityId': holding.get('securityId'),
+                    'netQty': holding.get('totalQty', 0),  # Use totalQty as netQty
+                    'buyAvg': holding.get('avgCostPrice', 0),  # Use avgCostPrice as buyAvg
+                    'productType': 'CNC',
+                    'exchangeSegment': 'NSE',  # or 'NSE_EQ' if required by your API
+                }
+                all_positions.append(holding_position)
 
     # Check if we have any positions
     if len(all_positions) == 0:
@@ -63,8 +75,8 @@ def place_stop_loss_orders(risk_amount):
                 f"[✘] Invalid quantity or buy price for {trading_symbol}, skipping")
             continue
 
-        # Calculate stop loss price: buy_avg - (risk_amount / quantity)
-        risk_per_share = risk_amount / quantity
+        # Calculate stop loss price: buy_avg - (Risk_Amount / quantity)
+        risk_per_share = Risk_Amount / quantity
         stop_loss_price = round(buy_avg - risk_per_share, 2)
         # Ensure stop loss price is positive
         if stop_loss_price <= 0:
@@ -77,7 +89,7 @@ def place_stop_loss_orders(risk_amount):
         print(f"    Quantity: {quantity}")
         print(f"    Buy Average: {buy_avg}")
         print(f"    Stop Loss Price: {stop_loss_price}")
-        print(f"    Risk Amount: {risk_amount}")
+        print(f"    Risk Amount: {Risk_Amount}")
 
         try:
             # Place stop loss order
@@ -109,11 +121,11 @@ def place_stop_loss_orders(risk_amount):
 if __name__ == "__main__":
     try:
         # Ask user for risk amount
-        risk_amount = float(input("Enter your risk amount in rupees: "))
-        if risk_amount <= 0:
+        Risk_Amount = dhan_client.Risk_Amount
+        if Risk_Amount <= 0:
             print("[✘] Risk amount must be positive")
         else:
-            place_stop_loss_orders(risk_amount)
+            place_stop_loss_orders(Risk_Amount)
     except ValueError:
         print("[✘] Please enter a valid number for risk amount")
     except Exception as e:

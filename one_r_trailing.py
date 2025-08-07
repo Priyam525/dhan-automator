@@ -78,7 +78,7 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
                     # Process the holding like a position
                     process_position(holding, existing_sl_orders, risk_amount, position_r_levels, 'holding')
             
-            print(f"[✓] Position check complete. Next check in {check_interval} seconds.")
+            # print(f"[✓] Position check complete. Next check in {check_interval} seconds.")
             time.sleep(check_interval)
             
         except Exception as e:
