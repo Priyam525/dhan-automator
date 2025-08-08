@@ -1,12 +1,9 @@
-from dhanhq import dhanhq
+
 import time
 import dhan_client
 
 # Initialize Dhan API client
-dhan = dhanhq(
-    "1103203149", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJkaGFuIiwicGFydG5lcklkIjoiIiwiZXhwIjoxNzU2ODk5MjM5LCJ0b2tlbkNvbnN1bWVyVHlwZSI6IlNFTEYiLCJ3ZWJob29rVXJsIjoiIiwiZGhhbkNsaWVudElkIjoiMTEwMzIwMzE0OSJ9.E0QdNv24rKIG3fj5bv6oyik_1502agYJVrzsPxR6Qb1m8qAGHFzEHekoOut2Bk1Fh-lGdVEJATOdacQ17Jk07w"
-)
-
+dhan = dhan_client.dhan
 
 def place_stop_loss_orders(Risk_Amount):
     # Fetch positions and holdings
@@ -99,7 +96,7 @@ def place_stop_loss_orders(Risk_Amount):
                 transaction_type=dhan.SELL,
                 quantity=quantity,
                 order_type=dhan.SLM,
-                product_type=getattr(dhan, product_type, 'CNC'),
+                product_type=getattr(dhan, product_type[0:5], 'CNC'),
                 price=0,
                 trigger_price=stop_loss_price
             )
