@@ -4,13 +4,21 @@ import stoplossplacer
 import position_monitor
 import datetime
 import time
-from one_r_trailing import trailing_stop_loss_system
 import dhan_client
+
+
 # Initialize Dhan API client
-dhan = dhanhq(
-    "11032031459","eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJkaGFuIiwicGFydG5lcklkIjoiIiwiZXhwIjoxNzU2ODk5MjM5LCJ0b2tlbkNvbnN1bWVyVHlwZSI6IlNFTEYiLCJ3ZWJob29rVXJsIjoiIiwiZGhhbkNsaWVudElkIjoiMTEwMzIwMzE0OSJ9.E0QdNv24rKIG3fj5bv6oyik_1502agYJVrzsPxR6Qb1m8qAGHFzEHekoOut2Bk1Fh-lGdVEJATOdacQ17Jk07w"
-)
+dhan = dhan_client.dhan
+
+# Trading details
 risk_amount = dhan_client.Risk_Amount
+
+# time settings
+target_time = datetime.time(9, 15)
+close_time = datetime.time(15, 30)
+Current_time = datetime.datetime.now()
+
+
 
 def place_order(security_id, quantity, transaction_type, product_type, order_type, price):
     try:
@@ -49,7 +57,6 @@ def get_security_id(target_symbol, url="https://images.dhan.co/api-data/api-scri
 def monitor():    
     stoplossplacer.place_stop_loss_orders(Risk_Amount=risk_amount) # type: ignore
     position_monitor.monitor_new_positions(risk_in_rupees=risk_amount) # type: ignore
-    trailing_stop_loss_system.start_trailing_stop_loss_system(risk_in_rupees=risk_amount) # type: ignore
 
 if __name__ == "__main__":
     print("Welcome to Dhan Trading Bot!")
@@ -57,7 +64,8 @@ if __name__ == "__main__":
     User_commands = input("Do you want to place an order? (yes/no): ").strip().lower()
     if User_commands != "yes":
         print("Okay,then I will monitor for new positions.")
-        monitor()
+        if(Current_time.time() <= close_time):    
+            monitor()
     symbol = input("Enter the trading symbol: ").strip()
     security_id = get_security_id(symbol)
     if not security_id:
@@ -85,16 +93,14 @@ if __name__ == "__main__":
         price = float(input("Enter limit price: "))
 
    #Wait until 9:15 AM
-    target_time = datetime.time(9, 15)
     print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
     while True:
         now = datetime.datetime.now()
         if now.time() >= target_time:
             break
         time.sleep(1)
-if(User_commands == "yes"): # type: ignore
+if(User_commands == "yes" and Current_time.time() <= close_time): # type: ignore
     place_order(security_id, quantity, transaction_type, product_type, order_type, price) # type: ignore
-    stoplossplacer.place_stop_loss_orders(Risk_amount)   # type: ignore
-else:
-    print("No new position added. Monitoring will continue.")
+    monitor()   # type: ignore
+
 

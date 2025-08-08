@@ -28,18 +28,18 @@ def place_stop_loss_orders(Risk_Amount):
             if position.get('netQty', 0) > 0: # type: ignore
                 all_positions.append(position)
 
-    # Add holdings with totalQty > 0 (open holdings)
+    # Add holdings with dpQty (open holdings)
     if 'data' in holdings and holdings['data']:
         for holding in holdings['data']:
-            if holding.get('totalQty', 0) > 0:
+            if holding.get('dpQty', 0) > 0: # type: ignore
                 # Convert holding to position-like dict for uniform processing
                 holding_position = {
-                    'tradingSymbol': holding.get('tradingSymbol'),
-                    'securityId': holding.get('securityId'),
-                    'netQty': holding.get('totalQty', 0),  # Use totalQty as netQty
-                    'buyAvg': holding.get('avgCostPrice', 0),  # Use avgCostPrice as buyAvg
+                    'tradingSymbol': holding.get('tradingSymbol'), # type: ignore
+                    'securityId': holding.get('securityId'), # type: ignore
+                    'netQty': holding.get('dpQty', 0),  # Use dpQty as netQty # type: ignore
+                    'buyAvg': holding.get('avgCostPrice', 0),  # Use avgCostPrice as buyAvg # type: ignore
                     'productType': 'CNC',
-                    'exchangeSegment': 'NSE',  # or 'NSE_EQ' if required by your API
+                    'exchangeSegment': 'NSE', 
                 }
                 all_positions.append(holding_position)
 
@@ -99,7 +99,7 @@ def place_stop_loss_orders(Risk_Amount):
                 transaction_type=dhan.SELL,
                 quantity=quantity,
                 order_type=dhan.SLM,
-                product_type=dhan.CNC,
+                product_type=getattr(dhan, product_type, 'CNC'),
                 price=0,
                 trigger_price=stop_loss_price
             )

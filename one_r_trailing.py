@@ -1,10 +1,8 @@
 import time
 from dhanhq import dhanhq
-
+import dhan_client
 # Initialize Dhan API client
-dhan = dhanhq(
-    "11032031459", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJpc3MiOiJkaGFuIiwicGFydG5lcklkIjoiIiwiZXhwIjoxNzU2ODk5MjM5LCJ0b2tlbkNvbnN1bWVyVHlwZSI6IlNFTEYiLCJ3ZWJob29rVXJsIjoiIiwiZGhhbkNsaWVudElkIjoiMTEwMzIwMzE0OSJ9.E0QdNv24rKIG3fj5bv6oyik_1502agYJVrzsPxR6Qb1m8qAGHFzEHekoOut2Bk1Fh-lGdVEJATOdacQ17Jk07w"
-)
+dhan = dhan_client.dhan  
 
 
 def trailing_stop_loss_system(risk_amount, check_interval=15):
@@ -57,10 +55,10 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
             if 'data' in holdings and holdings['data']:
                 for holding in holdings['data']:
                     # Calculate unrealized profit for holdings
-                    quantity = holding.get('totalQty', 0) # type: ignore
+                    quantity = holding.get('dpQty', 0) # type: ignore
                     avg_cost = holding.get('avgCostPrice', 0) # type: ignore
                     last_price = holding.get('lastTradedPrice', 0) # type: ignore
-                    
+
                     # Skip if any value is missing or zero
                     if not quantity or not avg_cost or not last_price:
                         continue
@@ -210,7 +208,7 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
 if __name__ == "__main__":
     try:
         # Ask user for risk amount and check interval
-        risk_amount = float(input("Enter your risk amount in rupees: "))
+        risk_amount = dhan_client.Risk_Amount  # type: ignore
         
         if risk_amount <= 0:
             print("[✘] Risk amount must be positive")
