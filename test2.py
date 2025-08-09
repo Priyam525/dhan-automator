@@ -21,7 +21,7 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
     # Store initial quantities and adjusted risk amounts for each position
     position_initial_qty = {}
     position_risk_amounts = {}
-    Position_sold_qty = {}
+    position_sold_qty = {}
     
     while True:
         try:
@@ -55,7 +55,7 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
                     # Only process long positions (netQty > 0)
                     if position.get('positionType') == 'LONG' or position.get('netQty', 0) > 0: # type: ignore
                         process_position(position, existing_sl_orders, risk_amount, position_r_levels, 
-                                        position_initial_qty, position_risk_amounts, 'position')
+                                        position_initial_qty, position_risk_amounts, 'position', position_sold_qty)
             
             # Process holdings
             if 'data' in holdings and holdings['data']:
@@ -81,8 +81,8 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
                     
                     # Process the holding like a position
                     process_position(holding, existing_sl_orders, risk_amount, position_r_levels, 
-                                    position_initial_qty, position_risk_amounts, 'holding')
-            
+                                    position_initial_qty, position_risk_amounts, 'holding', position_sold_qty)
+
             time.sleep(check_interval)
             
         except Exception as e:
@@ -91,7 +91,7 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
 
 
 def process_position(position, existing_sl_orders, risk_amount, position_r_levels, 
-                    position_initial_qty, position_risk_amounts, position_type, position_sold_qty={}):
+                    position_initial_qty, position_risk_amounts, position_type, position_sold_qty):
     """
     Process a single position or holding for trailing stop loss management.
     
@@ -126,6 +126,7 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
     # Store initial risk amount if not already stored
     if position_key not in position_risk_amounts:
         position_risk_amounts[position_key] = risk_amount
+
     # Store initial sold quantity if not already stored
     if position_key not in position_sold_qty:
         position_sold_qty[position_key] = 0
@@ -158,23 +159,25 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
             # At 2R, move SL to 0.2R
             sl_r_level = 0.2
             # Cut 20% of the initial quantity
-            qty_to_sell = int(initial_quantity * 0.2)
+            qty_to_sell = round(initial_quantity * 0.2)
+            remaining_qty = quantity  # safer than initial_quantity - sold, since broker reflects live position
+            qty_to_sell = min(qty_to_sell, remaining_qty)
             if qty_to_sell > 0:
                 # Reduce risk amount by 20%
                 position_risk_amounts[position_key] = max(current_risk_amount - (risk_amount * 0.2), 1e-6)
                 # ensuring to don't sell more the existing
                 # Place a market sell order for 20% of initial quantity
-                place_quantity_reduction_order(security_id, exchange_segment, product_type, qty_to_sell, trading_symbol)
+                place_quantity_reduction_order(security_id, exchange_segment, product_type, qty_to_sell, trading_symbol, existing_sl_orders[trading_symbol]['order_id'])
         else:
             # For 3R and above, use the formula: SL at (R-2)R
             sl_r_level = current_r_level - 2
             
             # For even R levels (4R, 6R, etc.), cut another 20% of initial quantity
             if current_r_level % 2 == 0 and current_r_level >= 4:
-                qty_to_sell = int(initial_quantity * 0.2)
+                qty_to_sell = round(initial_quantity * 0.2)
                 if qty_to_sell > 0:
                     # Place a market sell order for 20% of initial quantity
-                    place_quantity_reduction_order(security_id, exchange_segment, product_type, qty_to_sell, trading_symbol)
+                    place_quantity_reduction_order(security_id, exchange_segment, product_type, qty_to_sell, trading_symbol, existing_sl_orders[trading_symbol]['order_id'])
                      # Reduce risk amount by 20%
                     position_risk_amounts[position_key] = max(current_risk_amount - (risk_amount * 0.2), 1e-6)
                     # ensuring to don't sell more the existing
@@ -225,33 +228,9 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
                     print(f"[✘] Error modifying stop loss order for {trading_symbol}: {str(e)}")
             else:
                 print(f"    Existing stop loss at {existing_trigger} is higher than new stop loss at {stop_loss_price}, no modification needed")
-        else:
-            try:
-                # Place new stop loss order
-                print(f"    Placing new stop loss order")
-                
-                response = dhan.place_order(
-                    security_id=str(security_id),
-                    exchange_segment=getattr(dhan, exchange_segment),
-                    transaction_type=dhan.SELL,
-                    quantity=quantity,
-                    order_type=dhan.SLM,
-                    product_type=getattr(dhan, product_type),
-                    price=0,
-                    trigger_price=stop_loss_price
-                )
-                
-                if response.get('status') == 'success':
-                    print(f"[✓] Stop loss order placed successfully for {trading_symbol}")
-                    print(f"    Order ID: {response.get('data', {}).get('orderId', 'N/A')}")
-                else:
-                    print(f"[✘] Failed to place stop loss order for {trading_symbol}")
-                    print(f"    Error: {response.get('remarks', 'Unknown error')}")
-            except Exception as e:
-                print(f"[✘] Error placing stop loss order for {trading_symbol}: {str(e)}")
 
 
-def place_quantity_reduction_order(security_id, exchange_segment, product_type, quantity, trading_symbol):
+def place_quantity_reduction_order(security_id, exchange_segment, product_type, quantity, trading_symbol, order_id):
     """
     Place a market sell order to reduce position quantity.
     
@@ -262,6 +241,11 @@ def place_quantity_reduction_order(security_id, exchange_segment, product_type, 
         quantity (int): Quantity to sell
         trading_symbol (str): Trading symbol for logging
     """
+    try:
+        print(f"    Cancelling order of SL for {quantity} shares of {trading_symbol}")
+        dhan.cancel_order(order_id)
+    except Exception as e:
+        print(f"[✘] Error Cancelling order of SL for for {trading_symbol}: {str(e)}")
     try:
         print(f"    Placing market sell order for {quantity} shares of {trading_symbol}")
         

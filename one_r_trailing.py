@@ -178,30 +178,6 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
                     print(f"[✘] Error modifying stop loss order for {trading_symbol}: {str(e)}")
             else:
                 print(f"    Existing stop loss at {existing_trigger} is higher than new stop loss at {stop_loss_price}, no modification needed")
-        else:
-            try:
-                # Place new stop loss order
-                print(f"    Placing new stop loss order")
-                
-                response = dhan.place_order(
-                    security_id=str(security_id),
-                    exchange_segment=getattr(dhan, exchange_segment),
-                    transaction_type=dhan.SELL,
-                    quantity=quantity,
-                    order_type=dhan.SLM,
-                    product_type=getattr(dhan, product_type),
-                    price=0,
-                    trigger_price=stop_loss_price
-                )
-                
-                if response.get('status') == 'success':
-                    print(f"[✓] Stop loss order placed successfully for {trading_symbol}")
-                    print(f"    Order ID: {response.get('data', {}).get('orderId', 'N/A')}")
-                else:
-                    print(f"[✘] Failed to place stop loss order for {trading_symbol}")
-                    print(f"    Error: {response.get('remarks', 'Unknown error')}")
-            except Exception as e:
-                print(f"[✘] Error placing stop loss order for {trading_symbol}: {str(e)}")
 
 
 # This allows the module to be imported into dhan.py
