@@ -62,44 +62,76 @@ if __name__ == "__main__":
     print("This bot will help you place orders and manage stop loss automatically.")    
     User_commands = input("Do you want to place an order? (yes/no): ").strip().lower()
     if User_commands != "yes":
-        print("Okay,then I will monitor for new positions.")
+        print("Okay, then I will monitor for new positions.")
         if(Current_time.time() <= close_time):    
             monitor()
-    symbol = input("Enter the trading symbol: ").strip()
-    security_id = get_security_id(symbol)
-    if not security_id:
-        print("[✘] Order aborted due to missing security ID.")
-        exit()
+    else:
+        orders_to_place = []  # Store all orders before 9:15
 
-    quantity = int(input("Enter quantity: "))
-    transaction_type = input("Enter transaction type (BUY/SELL): ").strip().upper()
-    if transaction_type not in ["BUY", "SELL"]:
-        print("[✘] Invalid transaction type.")
-        exit()
+        # Collect multiple orders
+        while True:
+            symbol = input("Enter the trading symbol: ").strip()
+            security_id = get_security_id(symbol)
+            if not security_id:
+                print("[✘] Order aborted due to missing security ID.")
+                continue
 
-    product_type = input("Enter product type (INTRA/CNC): ").strip().upper()
-    if product_type not in ["INTRA", "CNC"]:
-        print("[✘] Invalid product type.")
-        exit()
+            quantity = int(input("Enter quantity: "))
+            transaction_type = input("Enter transaction type (BUY/SELL): ").strip().upper()
+            if transaction_type not in ["BUY", "SELL"]:
+                print("[✘] Invalid transaction type.")
+                continue
 
-    order_type = input("Enter order type (MARKET/LIMIT): ").strip().upper()
-    if order_type not in ["MARKET", "LIMIT"]:
-        print("[✘] Invalid order type.")
-        exit()
+            product_type = input("Enter product type (INTRA/CNC): ").strip().upper()
+            if product_type not in ["INTRA", "CNC"]:
+                print("[✘] Invalid product type.")
+                continue
 
-    price = 0.0
-    if order_type == "LIMIT":
-        price = float(input("Enter limit price: "))
+            order_type = input("Enter order type (MARKET/LIMIT): ").strip().upper()
+            if order_type not in ["MARKET", "LIMIT"]:
+                print("[✘] Invalid order type.")
+                continue
 
-   #Wait until 9:15 AM
-    print(f"Order will be placed at {target_time.strftime('%H:%M')}. Waiting...")
-    while True:
-        now = datetime.datetime.now()
-        if now.time() >= target_time:
-            break
-        time.sleep(1)
-if(User_commands == "yes" and Current_time.time() <= close_time): # type: ignore
-    place_order(security_id, quantity, transaction_type, product_type, order_type, price) # type: ignore
-    monitor()   # type: ignore
+            price = 0.0
+            if order_type == "LIMIT":
+                price = float(input("Enter limit price: "))
+
+            # Save order details for later execution
+            orders_to_place.append({
+                "security_id": security_id,
+                "quantity": quantity,
+                "transaction_type": transaction_type,
+                "product_type": product_type,
+                "order_type": order_type,
+                "price": price
+            })
+
+            more_orders = input("Do you want to place another order? (yes/no): ").strip().lower()
+            if more_orders != "yes":
+                break
+
+        # Wait until 9:15 AM before placing
+        print(f"All orders will be placed at {target_time.strftime('%H:%M')}. Waiting...")
+        while True:
+            now = datetime.datetime.now()
+            if now.time() >= target_time:
+                break
+            time.sleep(1)
+
+        # Place all stored orders at 9:15 one by one
+        if Current_time.time() <= close_time:
+            for order in orders_to_place:
+                place_order(
+                    order["security_id"],
+                    order["quantity"],
+                    order["transaction_type"],
+                    order["product_type"],
+                    order["order_type"],
+                    order["price"]
+                )
+
+        # After placing all orders, start monitoring
+        if Current_time.time() <= close_time:
+            monitor()
 
 
