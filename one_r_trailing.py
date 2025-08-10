@@ -1,5 +1,4 @@
 import time
-from dhanhq import dhanhq
 import dhan_client
 # Initialize Dhan API client
 dhan = dhan_client.dhan  
@@ -55,7 +54,7 @@ def trailing_stop_loss_system(risk_amount, check_interval=15):
             if 'data' in holdings and holdings['data']:
                 for holding in holdings['data']:
                     # Calculate unrealized profit for holdings
-                    quantity = holding.get('dpQty', 0) # type: ignore
+                    quantity = holding.get('availableQty', 0) # type: ignore
                     avg_cost = holding.get('avgCostPrice', 0) # type: ignore
                     last_price = holding.get('lastTradedPrice', 0) # type: ignore
 

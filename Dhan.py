@@ -1,5 +1,4 @@
 import pandas as pd
-from dhanhq import dhanhq
 import stoplossplacer
 import position_monitor
 import datetime

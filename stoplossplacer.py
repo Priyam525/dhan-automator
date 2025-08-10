@@ -25,15 +25,15 @@ def place_stop_loss_orders(Risk_Amount):
             if position.get('netQty', 0) > 0: # type: ignore
                 all_positions.append(position)
 
-    # Add holdings with dpQty (open holdings)
+    # Add holdings with availableQty (open holdings)
     if 'data' in holdings and holdings['data']:
         for holding in holdings['data']:
-            if holding.get('dpQty', 0) > 0: # type: ignore
+            if holding.get('availableQty', 0) > 0: # type: ignore
                 # Convert holding to position-like dict for uniform processing
                 holding_position = {
                     'tradingSymbol': holding.get('tradingSymbol'), # type: ignore
                     'securityId': holding.get('securityId'), # type: ignore
-                    'netQty': holding.get('dpQty', 0),  # Use dpQty as netQty # type: ignore
+                    'netQty': holding.get('availableQty', 0),  # Use availableQty as netQty # type: ignore
                     'buyAvg': holding.get('avgCostPrice', 0),  # Use avgCostPrice as buyAvg # type: ignore
                     'productType': 'CNC',
                     'exchangeSegment': 'NSE', 

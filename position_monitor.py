@@ -19,7 +19,7 @@ def get_open_positions_and_holdings_count():
     # Count open holdings
     holdings = dhan.get_holdings()
     for holding in holdings.get('data', []):
-        if holding.get('dpQty', 0) > 0: # type: ignore
+        if holding.get('availableQty', 0) > 0: # type: ignore
             count += 1
     return count
 

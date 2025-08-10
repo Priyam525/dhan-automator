@@ -5,6 +5,7 @@
 
   },
    "TradingDetails": {
-   "RiskAmount": 5
+   "RiskAmount": 35,
+   "Trailingmethod": "1R"
   }
 }
