@@ -98,9 +98,7 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
     security_id = position.get('securityId')
     quantity = position.get('netQty', 0)
     buy_avg = position.get('buyAvg', 0)
-    unrealized_profit = position.get('unrealizedProfit', 0)
-    exchange_segment = position.get('exchangeSegment')
-    product_type = position.get('productType')
+    unrealized_profit = position.get('realizedProfit', 0) + position.get('unrealizedProfit', 0)
     
     # Skip if any required value is missing
     if not trading_symbol or not security_id or not quantity or not buy_avg:
