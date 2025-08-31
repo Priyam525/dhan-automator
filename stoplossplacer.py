@@ -1,4 +1,3 @@
-
 import time
 import dhan_client
 
@@ -74,7 +73,8 @@ def place_stop_loss_orders(Risk_Amount):
 
         # Calculate stop loss price: buy_avg - (Risk_Amount / quantity)
         risk_per_share = Risk_Amount / quantity
-        stop_loss_price = round(buy_avg - risk_per_share, 2)
+        stop_loss_price = round(buy_avg - risk_per_share, 1)  # <-- round to 1 decimal
+
         # Ensure stop loss price is positive
         if stop_loss_price <= 0:
             print(
@@ -98,7 +98,7 @@ def place_stop_loss_orders(Risk_Amount):
                 order_type=dhan.SLM,
                 product_type=getattr(dhan, product_type[0:5], 'CNC'),
                 price=0,
-                trigger_price=stop_loss_price
+                trigger_price=stop_loss_price  # <-- 1 decimal
             )
 
             if response.get('status') == 'success':

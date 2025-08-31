@@ -123,14 +123,14 @@ def process_position(position_data, existing_sl_orders, risk_amount, position_r_
             sl_r_level = current_r_level - 2
         
         risk_per_share = risk_amount / quantity
-        stop_loss_price = round(buy_avg + (risk_per_share * sl_r_level), 2)
-        
+        stop_loss_price = round(buy_avg + (risk_per_share * sl_r_level), 1)  # <-- round to 1 decimal
+
         print(f"\n[i] Updating SL for {trading_symbol}: R={r_value:.2f}, SL Price={stop_loss_price}")
-        
+
         if trading_symbol in existing_sl_orders:
             existing_order = existing_sl_orders[trading_symbol]
             existing_trigger = existing_order.get('trigger_price', 0)
-            
+
             if stop_loss_price > existing_trigger:
                 try:
                     response = dhan.modify_order(
@@ -139,7 +139,7 @@ def process_position(position_data, existing_sl_orders, risk_amount, position_r_
                         leg_name="NA",
                         quantity=quantity,
                         price=0,
-                        trigger_price=stop_loss_price,
+                        trigger_price=stop_loss_price,  # <-- 1 decimal
                         disclosed_quantity=0,
                         validity="DAY"
                     )

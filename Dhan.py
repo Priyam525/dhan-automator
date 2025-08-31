@@ -35,23 +35,35 @@ def place_order(security_id, quantity, transaction_type, product_type, order_typ
     except Exception as e:
         print("[‼] Error placing order:", e)
 
-def get_security_id(target_symbol, url="https://images.dhan.co/api-data/api-scrip-master.csv"):
-    try:
-        df = pd.read_csv(url, low_memory=False)
-        df.columns = df.columns.str.strip().str.upper()
-        df['SEM_EXM_EXCH_ID'] = df['SEM_EXM_EXCH_ID'].astype(str).str.strip().str.upper()
-        df['SEM_TRADING_SYMBOL'] = df['SEM_TRADING_SYMBOL'].astype(str).str.strip().str.upper()
-        nse_df = df[df['SEM_EXM_EXCH_ID'] == 'NSE']
-        match = nse_df[nse_df['SEM_TRADING_SYMBOL'] == target_symbol.upper()]
-        if match.empty:
-            print(f"[✘] No matching symbol found for '{target_symbol}'.")
-            return None
-        security_id = match['SEM_SMST_SECURITY_ID'].iloc[0]
-        print(f"[✓] Security ID for '{target_symbol.upper()}': {security_id}")
-        return security_id
-    except Exception as e:
-        print(f"[‼] Error fetching security ID: {e}")
+# Global cache to avoid re-downloading
+_security_id_map = None
+
+def load_security_id_map(url="https://images.dhan.co/api-data/api-scrip-master.csv"):
+    global _security_id_map
+    if _security_id_map is None:
+        try:
+            print("[…] Loading symbol data from Dhan...")
+            df = pd.read_csv(url, usecols=['SEM_EXM_EXCH_ID', 'SEM_TRADING_SYMBOL', 'SEM_SMST_SECURITY_ID'])
+            # Filter for NSE only and strip whitespace
+            df = df[df['SEM_EXM_EXCH_ID'].str.strip().str.upper() == 'NSE']
+            df['SEM_TRADING_SYMBOL'] = df['SEM_TRADING_SYMBOL'].str.strip().str.upper()
+            # Convert to dictionary for O(1) lookups
+            _security_id_map = dict(zip(df['SEM_TRADING_SYMBOL'], df['SEM_SMST_SECURITY_ID']))
+            print("[✓] Symbol data loaded into memory.")
+        except Exception as e:
+            print(f"[‼] Error loading security ID map: {e}")
+            _security_id_map = {}
+
+def get_security_id(target_symbol):
+    if _security_id_map is None:
+        load_security_id_map()
+    symbol = target_symbol.strip().upper()
+    security_id = _security_id_map.get(symbol) # type: ignore
+    if not security_id:
+        print(f"[✘] No matching symbol found for '{symbol}'.")
         return None
+    print(f"[✓] Security ID for '{symbol}': {security_id}")
+    return security_id
 
 def monitor():    
     stoplossplacer.place_stop_loss_orders(Risk_Amount=risk_amount) # type: ignore

@@ -134,34 +134,34 @@ def process_position(position, existing_sl_orders, risk_amount, position_r_level
         
         # Calculate the actual stop loss price
         risk_per_share = risk_amount / quantity
-        stop_loss_price = round(buy_avg + (risk_per_share * sl_r_level), 2)
-        
+        stop_loss_price = round(buy_avg + (risk_per_share * sl_r_level), 1)  # <-- round to 1 decimal
+
         print(f"\n[i] Updating trailing stop loss for {trading_symbol}:")
         print(f"    Security ID: {security_id}")
         print(f"    Current R Value: {r_value:.2f}")
         print(f"    New R Level: {current_r_level}")
         print(f"    Stop Loss R Level: {sl_r_level}")
         print(f"    New Stop Loss Price: {stop_loss_price}")
-        
+
         # Check if there's an existing stop loss order
         if trading_symbol in existing_sl_orders:
             existing_order = existing_sl_orders[trading_symbol]
             existing_trigger = existing_order.get('trigger_price', 0)
-            
+
             # Only modify if the new stop loss price is higher (better)
             if stop_loss_price > existing_trigger:
                 try:
                     # Modify existing order
                     order_id = existing_order.get('order_id')
                     print(f"    Modifying existing stop loss order: {order_id}")
-                    
+
                     response = dhan.modify_order(
                         order_id=order_id,
                         order_type=dhan.SLM,
                         leg_name="NA",
                         quantity=quantity,
                         price=0,
-                        trigger_price=stop_loss_price,
+                        trigger_price=stop_loss_price,  # <-- 1 decimal
                         disclosed_quantity=0,
                         validity="DAY"
                     )
