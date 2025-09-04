@@ -12,14 +12,19 @@ def get_open_positions_and_holdings_count():
     positions = dhan.get_positions()
     if positions.get('status') == 'success' and 'data' in positions:
         for position in positions.get('data', []):
-            if position.get('netQty', 0) > 0: # type: ignore
-                count += 1
+            if position.get('positionType', 0) == 'LONG':
+                if position.get('netQty', 0) > 0: # type: ignore
+                    count += 1
+            if position.get('positionType', 0) == 'SHORT':
+                if position.get('netQty', 0) < 0: # type: ignore
+                    count += 1   
+                         
     # Count open holdings
     holdings = dhan.get_holdings()
     if holdings.get('status') == 'success' and 'data' in holdings:
         for holding in holdings.get('data', []):
-            if holding.get('dpQty', 0) > 0: # type: ignore
-                count += 1
+            if holding.get('availableQty', 0) > 0: # type: ignore
+                count += 1           
     return count
 
 
